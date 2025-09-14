@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencarian FAQ Kanwil DJPb Jatim</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lunr/lunr.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e2a4a 0%, #0c152a 100%);
+            color: #e2e8f0;
+        }
+
+        .search-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 60px;
+            border: 2px solid #334155;
+            border-radius: 40px;
+            background-color: #2b3a55;
+            padding: 0 24px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-box:hover {
+            border-color: #5a77a9;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-box input {
+            flex-grow: 1;
+            background: none;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            color: #e2e8f0;
+        }
+
+        .search-box input::placeholder {
+            color: #94a3b8;
+            font-weight: 300;
+        }
+
+        .search-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            color: #94a3b8;
+            transition: color 0.3s ease;
+        }
+
+        .search-button:hover {
+            color: #ffffff;
+        }
+
+        .search-box-glow {
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 44px;
+            background: linear-gradient(45deg, #3b82f6, #6366f1, #a855f7);
+            filter: blur(10px);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            pointer-events: none;
+        }
+
+        #search-input:focus~.search-box-glow {
+            opacity: 0.5;
+        }
+
+        .glowing-border {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Gaya untuk hasil pencarian */
+        .search-result {
+            margin-top: 20px;
+            padding: 1rem;
+            background-color: #2b3a55;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .search-result:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-result input[type="checkbox"] {
+            margin-right: 15px;
+            transform: scale(1.2);
+            accent-color: #6366f1;
+        }
+
+        .search-result-content {
+            flex-grow: 1;
+        }
+
+        .search-result .title {
+            font-size: 1.25rem;
+            color: #a855f7;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .search-result .url {
+            color: #3b82f6;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .search-result .description {
+            color: #e2e8f0;
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-top: 0.5rem;
+        }
+
+        .description-full {
+            color: #e2e8f0;
+            background-color: #334155;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .send-button {
+            background-color: #6366f1;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .send-button:hover {
+            background-color: #4f46e5;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .send-button:disabled {
+            background-color: #5a5d7c;
+            cursor: not-allowed;
+        }
+
+        .form-container {
+            background-color: #2b3a55;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .form-container label {
+            color: #e2e8f0;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-container input,
+        .form-container textarea {
+            background-color: #1e2a4a;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            padding: 10px;
+            border-radius: 8px;
+            width: 100%;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-container input:focus,
+        .form-container textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .form-container button {
+            background-color: #a855f7;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+
+        .form-container button:hover {
+            background-color: #9333ea;
+        }
+
+        .delete-key-btn {
+            background: #2b3a55;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 50%;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 50;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .delete-key-btn:hover {
+            background-color: #334155;
+            transform: scale(1.1);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: #2b3a55;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-content input {
+            background-color: #1e2a4a;
+            border: 1px solid #334155;
+            padding: 10px;
+            border-radius: 8px;
+            width: 100%;
+            margin-top: 10px;
+            color: #e2e8f0;
+        }
+
+        .modal-content button {
+            background-color: #a855f7;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .modal-content button:hover {
+            background-color: #9333ea;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="p-4 min-h-screen flex flex-col items-center">
+        <button v-if="geminiApiKey" @click="showApiModal = true" class="delete-key-btn">
+            <i class='bx bxs-key text-2xl'></i>
+        </button>
+
+        <div v-if="showApiModal" class="modal-overlay" @click.self="showApiModal = false">
+            <div class="modal-content">
+                <h3 class="text-xl font-bold mb-4">Pengaturan API Key</h3>
+                <div v-if="geminiApiKey">
+                    <p class="text-green-400 font-bold mb-4">API Key sudah tersimpan.</p>
+                    <button @click="deleteApiKey">Hapus API Key</button>
+                </div>
+                <div v-else>
+                    <p class="mb-2">Masukkan API Key Gemini Anda:</p>
+                    <input type="text" v-model="geminiApiKeyInput" placeholder="SINI_API_KEY_ANDA">
+                    <button @click="saveApiKey">Simpan</button>
+                    <p v-if="apiKeyStatus" class="mt-2 text-sm text-center" :class="apiKeyStatus.includes('Berhasil') ? 'text-green-400' : 'text-red-400'">
+                        {{ apiKeyStatus }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative flex flex-col items-center pt-10 pb-4 w-full max-w-4xl px-4">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white text-center mb-6 drop-shadow-lg tracking-wide">
+                Pencarian FAQ Kanwil Jatim
+            </h1>
+            <!-- <button @click="showApiModal = true" class="text-white text-sm hover:underline mt-2">Atur API Key</button> -->
+        </div>
+
+        <div class="w-full flex flex-col lg:flex-row lg:space-x-8 px-4">
+            <div class="lg:w-1/2">
+                <button @click="toggleReferenceSection" class="w-full text-left text-xl font-bold text-white mb-4 flex items-center justify-between">
+    <span>1. Cari Referensi</span>
+    <i :class="showReferenceSection ? 'bx bx-chevron-up' : 'bx bx-chevron-down'" class="text-3xl transition-transform duration-300"></i>
+</button>
+<div v-show="showReferenceSection" class="form-container">
+                    <form @submit.prevent="search">
+                        <label for="search-input" class="text-lg mb-2">Pertanyaan untuk referensi:</label>
+                        <div class="search-box glowing-border">
+                            <input type="text" v-model="inputQuery" placeholder="Cari di Kanwil DJPb Jatim..." class="flex-grow text-lg sm:text-xl font-medium text-slate-200 placeholder-slate-400 focus:outline-none bg-transparent" id="search-input">
+                            <button type="submit" class="search-button">
+                                <i class='bx bx-search text-2xl sm:text-3xl'></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div v-if="searchResults.length" class="mt-8">
+                        <div class="flex justify-end mb-4">
+                            <button @click="toggleSelectAll" class="text-blue-400 hover:underline text-sm font-medium">
+                                {{ selectedResults.length === searchResults.length ? 'Hapus Semua Pilihan' : 'Pilih Semua' }}
+                            </button>
+                        </div>
+                        <p class="text-sm text-slate-400 mb-4">
+                            Sekitar {{ searchResults.length }} hasil
+                            <span v-if="elapsedTime"> ({{ elapsedTime }} detik)</span>
+                        </p>
+                        <div class="space-y-6">
+                            <div v-for="(result, index) in searchResults" :key="index" class="search-result">
+                                <input type="checkbox" :id="'result-' + index" :value="result" v-model="selectedResults">
+                                <div class="search-result-content">
+                                    <a :href="result.url" target="_blank" class="title">{{ result.title }}</a>
+                                    <div class="url">{{ result.url }}</div>
+                                    <p class="description" v-if="showFullDescriptionIndex !== index">
+                                        {{ result.truncatedDescription }}
+                                        <button v-if="result.fullDescription.length > 50" @click="toggleDescription(index)" class="text-blue-400 hover:underline ml-2">Detail</button>
+                                    </p>
+                                    <div v-if="showFullDescriptionIndex === index" class="description-full">
+                                        <p>{{ result.fullDescription }}</p>
+                                        <button @click="toggleDescription(-1)" class="mt-2 text-blue-400 hover:underline">Sembunyikan</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:w-1/2 mt-8 lg:mt-0">
+                <h2 class="text-xl font-bold text-white mb-4">2. Ajukan Pertanyaan ke Gemini</h2>
+                <div class="form-container">
+                    <label for="gemini-question" class="text-lg mb-2">Pertanyaan Anda ke Gemini:</label>
+                    <textarea id="gemini-question" v-model="geminiQuestion" rows="10" placeholder="Tuliskan pertanyaan spesifik Anda di sini berdasarkan referensi di samping." class="w-full"></textarea>
+                    <div class="flex justify-end mt-4">
+                        <button @click.prevent="sendToGemini" :disabled="selectedResults.length === 0 || !geminiQuestion" class="send-button">
+                            Kirim ke Gemini
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="geminiResponse" class="form-container mt-8">
+                    <h3 class="text-xl font-bold mb-4">Jawaban dari Gemini</h3>
+                    <p class="whitespace-pre-wrap">{{ geminiResponse }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="search-container mt-10">
+            <div v-if="isLoading" class="flex justify-center items-center">
+                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
+                <span class="ml-4 text-slate-400">Memuat...</span>
+            </div>
+            <div v-if="errorMessage" class="text-center text-red-400">
+                {{ errorMessage }}
+            </div>
+        </div>
+
+        <div v-if="!isLoading && !searchResults.length && searched" class="search-container mt-10 text-center text-slate-400">
+            <p>Tidak ada hasil yang ditemukan untuk <strong>"{{ lastQuery }}"</strong>.</p>
+            <p class="mt-2">Coba periksa ejaan atau gunakan kata kunci lain.</p>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                inputQuery: '',
+                lastQuery: '',
+                isLoading: false,
+                searched: false,
+                searchResults: [],
+                elapsedTime: null,
+                errorMessage: '',
+                API_URL: 'https://script.google.com/macros/s/AKfycbw-aK4lkSn611eAhhefiSIW9tRH8CoWCcD-RI6ftCTspT8MCsP6bz1QWTlXbxSj8ybz5w/exec',
+                allQnA: [],
+                showFullDescriptionIndex: -1,
+                selectedResults: [],
+                geminiApiKey: '',
+                geminiApiKeyInput: '',
+                apiKeyStatus: '',
+                geminiQuestion: '',
+                geminiResponse: '',
+                showApiModal: false,
+                showReferenceSection: true, 
+            },
+            mounted() {
+                this.loadApiKey();
+                this.fetchQnAData();
+            },
+            methods: {
+                 toggleReferenceSection() {
+        this.showReferenceSection = !this.showReferenceSection;
+    },
+                loadApiKey() {
+                    const savedKey = localStorage.getItem('geminiApiKey');
+                    if (savedKey) {
+                        this.geminiApiKey = savedKey;
+                    }
+                },
+                saveApiKey() {
+                    if (this.geminiApiKeyInput) {
+                        localStorage.setItem('geminiApiKey', this.geminiApiKeyInput);
+                        this.geminiApiKey = this.geminiApiKeyInput;
+                        this.geminiApiKeyInput = '';
+                        this.apiKeyStatus = '✅ API Key berhasil disimpan!';
+                        this.showApiModal = false; // Tutup modal setelah disimpan
+                    } else {
+                        this.apiKeyStatus = '❌ API Key tidak boleh kosong.';
+                    }
+                },
+                deleteApiKey() {
+                    localStorage.removeItem('geminiApiKey');
+                    this.geminiApiKey = '';
+                    this.apiKeyStatus = '🗑️ API Key berhasil dihapus!';
+                    this.showApiModal = false; // Tutup modal setelah dihapus
+                },
+                async fetchQnAData() {
+                    try {
+                        const response = await fetch(`${this.API_URL}?action=getAllQnA`);
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const resJson = await response.json();
+                        this.allQnA = resJson.data || [];
+                        console.log('✅ Data QnA berhasil dimuat:', this.allQnA.length, 'item.');
+                    } catch (error) {
+                        console.error('❌ Gagal memuat data QnA:', error);
+                    }
+                },
+                toggleDescription(index) {
+                    this.showFullDescriptionIndex = this.showFullDescriptionIndex === index ? -1 : index;
+                },
+                truncateText(text, wordLimit) {
+                    if (!text) return '';
+                    const words = text.split(/\s+/);
+                    if (words.length > wordLimit) {
+                        return words.slice(0, wordLimit).join(' ') + '...';
+                    }
+                    return text;
+                },
+                search() {
+                    const userQuery = this.inputQuery.trim();
+                    if (!userQuery) return;
+                    if (!this.geminiApiKey) {
+                        this.errorMessage = 'API Key Gemini belum diatur. Silakan atur terlebih dahulu melalui tombol di atas.';
+                        this.showApiModal = true;
+                        return;
+                    }
+
+                    this.isLoading = true;
+                    this.searched = true;
+                    this.searchResults = [];
+                    this.selectedResults = [];
+                    this.errorMessage = '';
+                    this.elapsedTime = null;
+                    this.lastQuery = userQuery;
+                    this.showFullDescriptionIndex = -1;
+                    this.geminiResponse = '';
+
+                    const startTime = performance.now();
+                    const dataQnA = this.allQnA;
+
+                    const lunrIdx = lunr(function() {
+                        this.ref('id');
+                        this.field('pertanyaan', { boost: 10 });
+                        this.field('kolom3');
+                        this.field('kolom4');
+                        this.field('kolom5');
+                        dataQnA.forEach((item) => this.add(item));
+                    });
+                    const lunrResults = lunrIdx.search(userQuery).slice(0, 10);
+                    const lunrIds = new Set(lunrResults.map(r => r.ref));
+                    const mappedLunrResults = lunrResults.map(r => {
+                        const d = dataQnA.find(q => q.id == r.ref);
+                        return { ...d, score: r.score };
+                    });
+
+                    const fuseOptions = {
+                        keys: ['pertanyaan', 'kolom3', 'kolom4'],
+                        threshold: 0.3,
+                        includeScore: true
+                    };
+                    const fuse = new Fuse(dataQnA, fuseOptions);
+                    const fuseResults = fuse.search(userQuery).slice(0, 10);
+
+                    const finalResults = [...mappedLunrResults];
+                    fuseResults.forEach(r => {
+                        if (!lunrIds.has(r.item.id)) {
+                            finalResults.push({ ...r.item, score: r.score });
+                        }
+                    });
+                    finalResults.sort((a, b) => b.score - a.score);
+                    const topResults = finalResults.slice(0, 10);
+
+                    if (topResults.length > 0) {
+                        this.searchResults = topResults.map(item => ({
+                            originalId: item.id,
+                            title: item.pertanyaan,
+                            url: item.kolom5 || '#',
+                            truncatedDescription: this.truncateText(item.kolom3 || 'Tidak ada deskripsi tersedia.', 50),
+                            fullDescription: item.kolom3 || 'Tidak ada deskripsi tersedia.'
+                        }));
+                    }
+                    const endTime = performance.now();
+                    this.elapsedTime = ((endTime - startTime) / 1000).toFixed(2);
+                    this.isLoading = false;
+                },
+                async sendToGemini() {
+                    if (!this.geminiApiKey) {
+                        this.errorMessage = 'API Key Gemini belum diatur. Silakan atur terlebih dahulu melalui tombol di atas.';
+                        this.showApiModal = true;
+                        return;
+                    }
+                    if (!this.geminiQuestion) {
+                        alert('Silakan tuliskan pertanyaan Anda ke Gemini.');
+                        return;
+                    }
+
+                    const promptText = this.selectedResults.map(res =>
+                        `Judul: ${res.title}\nURL: ${res.url}\nDeskripsi: ${res.fullDescription}`
+                    ).join('\n\n---\n\n');
+
+                    const fullPrompt = `Halo Gemini, saya butuh bantuan untuk pertanyaan berikut berdasarkan data referensi yang saya berikan.
+\n\nPertanyaan saya:\n"${this.geminiQuestion}"
+\n\n---\n\nData Referensi:\n\n${promptText}
+\n\n---\n\nTolong berikan jawaban yang relevan dan ringkas berdasarkan data di atas.`;
+
+                    this.isLoading = true;
+                    this.geminiResponse = '';
+                    this.errorMessage = '';
+
+                    try {
+                        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${this.geminiApiKey}`;
+                        const requestBody = {
+                            "contents": [{ "parts": [{ "text": fullPrompt }] }]
+                        };
+                        const response = await fetch(geminiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(requestBody)
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error.message || `HTTP error! Status: ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        this.geminiResponse = data.candidates[0].content.parts[0].text;
+                    } catch (error) {
+                        console.error("Gagal mengirim permintaan ke Gemini:", error);
+                        this.errorMessage = `Mohon maaf, terjadi kesalahan saat menghubungi Gemini. Pesan: ${error.message}`;
+                        this.geminiResponse = '';
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+                toggleSelectAll() {
+                    if (this.selectedResults.length === this.searchResults.length) {
+                        this.selectedResults = [];
+                    } else {
+                        this.selectedResults = [...this.searchResults];
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
