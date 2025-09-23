@@ -21,12 +21,6 @@
             color: #e2e8f0;
         }
 
-        .search-container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
         .search-box {
             display: flex;
             align-items: center;
@@ -96,7 +90,6 @@
             z-index: 1;
         }
 
-        /* Gaya untuk hasil pencarian */
         .search-result {
             margin-top: 20px;
             padding: 1rem;
@@ -287,7 +280,49 @@
 
 <body>
     <div id="app" class="p-4 min-h-screen flex flex-col items-center">
-        <button v-if="geminiApiKey" @click="showApiModal = true" class="delete-key-btn">
+<!-- Image and text -->
+
+<nav class="bg-gradient-to-r from-indigo-600 to-purple-700 shadow-lg w-full">
+  <div class="px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16 w-full">
+      
+      <!-- Judul -->
+      <a href="#" class="flex items-center space-x-2">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-md tracking-wide">
+          Cari FAQ Kanwil Jatim
+        </h1>
+      </a>
+
+<div class="relative w-[50%] mr-[2%]">
+  <div class="absolute left-3 top-2.5 text-gray-400 pointer-events-none">
+    <!-- icon -->
+  </div>
+
+  <textarea 
+    v-model="inputQuery"
+    @input="autoExpand"
+    ref="searchInput"
+    rows="1"  
+    placeholder="Cari..." 
+    class="w-full pl-10 pr-36 py-2 rounded-lg bg-white shadow-md
+           focus:outline-none focus:ring-2 focus:ring-indigo-400
+           text-gray-700 resize-none overflow-hidden self-start"
+  ></textarea>
+
+  <div class="absolute right-1 top-1 flex space-x-1">
+    <button @click="search" class="px-3 py-1 bg-gray-100 text-indigo-600 font-medium rounded-md hover:bg-gray-200 text-sm">
+      Cari Referensi
+    </button>
+    <button @click="tanyaGemini" class="px-3 py-1 bg-yellow-400 text-gray-900 font-medium rounded-md hover:bg-yellow-500 text-sm">
+      Gemini
+    </button>
+  </div>
+</div>
+
+    </div>
+  </div>
+</nav>
+        <button v-if="geminiApiKey" @click="showApiModal = true" class="delete-key-btn bg-red-700">
             <i class='bx bxs-key text-2xl'></i>
         </button>
 
@@ -310,62 +345,118 @@
         </div>
 
         <div class="relative flex flex-col items-center pt-10 pb-4 w-full max-w-4xl px-4">
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white text-center mb-6 drop-shadow-lg tracking-wide">
-                Pencarian FAQ Kanwil Jatim
-            </h1>
-            <!-- <button @click="showApiModal = true" class="text-white text-sm hover:underline mt-2">Atur API Key</button> -->
+        
         </div>
 
         <div class="w-full flex flex-col lg:flex-row lg:space-x-8 px-4">
             <div class="lg:w-1/2">
-                <button @click="toggleReferenceSection" class="w-full text-left text-xl font-bold text-white mb-4 flex items-center justify-between">
-    <span>1. Cari Referensi</span>
-    <i :class="showReferenceSection ? 'bx bx-chevron-up' : 'bx bx-chevron-down'" class="text-3xl transition-transform duration-300"></i>
-</button>
-<div v-show="showReferenceSection" class="form-container">
-                    <form @submit.prevent="search">
-                        <label for="search-input" class="text-lg mb-2">Pertanyaan untuk referensi:</label>
+                <!-- <button @click="toggleReferenceSection" class="w-full text-left text-xl font-bold text-white mb-4 flex items-center justify-between">
+                    <span>1. Cari Referensi</span>
+                    <i :class="showReferenceSection ? 'bx bx-chevron-up' : 'bx bx-chevron-down'" class="text-3xl transition-transform duration-300"></i>
+                </button> -->
+                <div v-show="showReferenceSection" class="form-container">
+                    <!-- <form @submit.prevent="search">
+                        <label for="search-input" class="text-lg mb-2">Cari referensi:</label>
                         <div class="search-box glowing-border">
                             <input type="text" v-model="inputQuery" placeholder="Cari di Kanwil DJPb Jatim..." class="flex-grow text-lg sm:text-xl font-medium text-slate-200 placeholder-slate-400 focus:outline-none bg-transparent" id="search-input">
                             <button type="submit" class="search-button">
                                 <i class='bx bx-search text-2xl sm:text-3xl'></i>
                             </button>
                         </div>
-                    </form>
+                    </form> -->
 
-                    <div v-if="searchResults.length" class="mt-8">
-                        <div class="flex justify-end mb-4">
-                            <button @click="toggleSelectAll" class="text-blue-400 hover:underline text-sm font-medium">
-                                {{ selectedResults.length === searchResults.length ? 'Hapus Semua Pilihan' : 'Pilih Semua' }}
-                            </button>
-                        </div>
-                        <p class="text-sm text-slate-400 mb-4">
-                            Sekitar {{ searchResults.length }} hasil
-                            <span v-if="elapsedTime"> ({{ elapsedTime }} detik)</span>
-                        </p>
-                        <div class="space-y-6">
-                            <div v-for="(result, index) in searchResults" :key="index" class="search-result">
-                                <input type="checkbox" :id="'result-' + index" :value="result" v-model="selectedResults">
-                                <div class="search-result-content">
-                                    <a :href="result.url" target="_blank" class="title">{{ result.title }}</a>
-                                    <div class="url">{{ result.url }}</div>
-                                    <p class="description" v-if="showFullDescriptionIndex !== index">
-                                        {{ result.truncatedDescription }}
-                                        <button v-if="result.fullDescription.length > 50" @click="toggleDescription(index)" class="text-blue-400 hover:underline ml-2">Detail</button>
-                                    </p>
-                                    <div v-if="showFullDescriptionIndex === index" class="description-full">
-                                        <p>{{ result.fullDescription }}</p>
-                                        <button @click="toggleDescription(-1)" class="mt-2 text-blue-400 hover:underline">Sembunyikan</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div v-if="searchResults.length" class="mt-2">
+                        
+<div v-if="searchResults.length" class="mt-2">
+  <div class="flex justify-end mb-4">
+    <button @click="toggleSelectAll" class="text-blue-400 hover:underline text-sm font-medium">
+      {{ selectedResults.length === searchResults.length ? 'Hapus Semua Pilihan' : 'Pilih Semua' }}
+    </button>
+  </div>
+
+  <p class="text-sm text-slate-400 mb-4">
+    Sekitar {{ searchResults.length }} hasil
+    <span v-if="elapsedTime"> ({{ elapsedTime }} detik)</span>
+  </p>
+<!-- {{searchResults}} -->
+  <div class="overflow-x-auto">
+<table class="min-w-full text-sm">
+  <thead class="bg-slate-100 text-slate-700">
+    <tr>
+      <th class="w-10 p-2"></th>
+      <th class="p-2 text-left">Pertanyaan</th>
+      <th class="p-2 text-left">Deskripsi</th>
+    </tr>
+  </thead>
+  <tbody class="divide-y divide-slate-200">
+    <tr v-for="(result, index) in searchResults" :key="result.id || index" class="hover:bg-slate-50">
+      <!-- Checkbox -->
+      <td class="p-2 text-center align-top">
+        <input
+          type="checkbox"
+          :id="'result-' + index"
+          :value="result"
+          v-model="selectedResults"
+        >
+      </td>
+
+      <!-- Pertanyaan -->
+      <td class="p-2 align-top">
+        <span class="font-medium text-indigo-600">
+          {{ result.pertanyaan || 'Tidak Ada Pertanyaan' }}
+        </span>
+      </td>
+
+      <!-- Deskripsi -->
+      <td class="p-2 align-top text-slate-600">
+        <div v-if="showFullDescriptionIndex !== index">
+          {{ truncateText(
+            (result.kolom3 || '') + ' ' + (result.kolom4 || '') + ' ' + (result.kolom5 || ''),
+            80
+          ) || 'Tidak ada deskripsi tersedia.' }}
+          <button
+            v-if="((result.kolom3 || '') + ' ' + (result.kolom4 || '') + ' ' + (result.kolom5 || '')).length > 80"
+            @click="toggleDescription(index)"
+            class="text-blue-400 hover:underline ml-2 text-xs"
+          >
+            Detail
+          </button>
+        </div>
+        <div v-else>
+          <p>{{ result.kolom3 || 'Tidak ada deskripsi tersedia.' }}</p>
+          <p v-if="result.kolom4" class="mt-1">{{ result.kolom4 }}</p>
+          <p v-if="result.kolom5" class="mt-1">
+            <!-- kalau kolom5 berupa link -->
+            <a v-if="result.kolom5.startsWith('http')" 
+               :href="result.kolom5" 
+               target="_blank" 
+               rel="noopener noreferrer"
+               class="text-indigo-600 hover:underline">
+              {{ result.kolom5 }}
+            </a>
+            <span v-else>{{ result.kolom5 }}</span>
+          </p>
+          <button
+            @click="toggleDescription(-1)"
+            class="mt-1 text-blue-400 hover:underline text-xs"
+          >
+            Sembunyikan
+          </button>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+  </div>
+</div>
+
                     </div>
                 </div>
             </div>
 
             <div class="lg:w-1/2 mt-8 lg:mt-0">
-                <h2 class="text-xl font-bold text-white mb-4">2. Ajukan Pertanyaan ke Gemini</h2>
+                <!-- <h2 class="text-xl font-bold text-white mb-4">2. Ajukan Pertanyaan ke GEMINI berdasarkan data referensi</h2>
                 <div class="form-container">
                     <label for="gemini-question" class="text-lg mb-2">Pertanyaan Anda ke Gemini:</label>
                     <textarea id="gemini-question" v-model="geminiQuestion" rows="10" placeholder="Tuliskan pertanyaan spesifik Anda di sini berdasarkan referensi di samping." class="w-full"></textarea>
@@ -374,26 +465,31 @@
                             Kirim ke Gemini
                         </button>
                     </div>
-                </div>
+                </div> -->
+                <div class="w-full max-w-4xl px-4 ">
+                    <div v-if="isLoading" class="flex justify-center items-center">
+                        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
+                        <span class="ml-4 text-slate-400">Memuat...</span>
+                    </div>
+                    <div v-if="errorMessage" class="text-center text-red-400">
+                        {{ errorMessage }}
+                    </div>
+                </div> 
+               <div v-if="geminiResponse" class="form-container">
+  <h3 class="text-xl font-bold mb-4">Jawaban Gemini :</h3>
+  <p class="whitespace-pre-wrap">{{ geminiResponse }}</p>
 
-                <div v-if="geminiResponse" class="form-container mt-8">
-                    <h3 class="text-xl font-bold mb-4">Jawaban dari Gemini</h3>
-                    <p class="whitespace-pre-wrap">{{ geminiResponse }}</p>
-                </div>
+  <div class="mt-4 text-sm text-gray-600">
+    🔢 Jumlah karakter dikirim: <b>{{ promptLength }}</b>
+  </div>
+</div>
+
             </div>
         </div>
 
-        <div class="search-container mt-10">
-            <div v-if="isLoading" class="flex justify-center items-center">
-                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
-                <span class="ml-4 text-slate-400">Memuat...</span>
-            </div>
-            <div v-if="errorMessage" class="text-center text-red-400">
-                {{ errorMessage }}
-            </div>
-        </div>
 
-        <div v-if="!isLoading && !searchResults.length && searched" class="search-container mt-10 text-center text-slate-400">
+
+        <div v-if="!isLoading && !searchResults.length && searched" class="w-full max-w-4xl px-4 mt-10 text-center text-slate-400">
             <p>Tidak ada hasil yang ditemukan untuk <strong>"{{ lastQuery }}"</strong>.</p>
             <p class="mt-2">Coba periksa ejaan atau gunakan kata kunci lain.</p>
         </div>
@@ -420,16 +516,27 @@
                 geminiQuestion: '',
                 geminiResponse: '',
                 showApiModal: false,
-                showReferenceSection: true, 
+                showReferenceSection: true,
+                promptLength: 0,  // simpan jumlah karakter
             },
             mounted() {
                 this.loadApiKey();
                 this.fetchQnAData();
             },
-            methods: {
-                 toggleReferenceSection() {
-        this.showReferenceSection = !this.showReferenceSection;
-    },
+            methods: {  
+        autoExpand(e) {
+    // dapatkan textarea via event atau ref
+    const ta = e ? e.target : this.$refs.searchInput;
+    if (!ta) return;
+    // reset height lalu set sesuai scrollHeight
+    ta.style.height = 'auto';
+    // tambahkan sedikit buffer agar tidak memotong garis bawah
+    const newH = ta.scrollHeight;
+    ta.style.height = newH + 'px';
+  },
+                toggleReferenceSection() {
+                    this.showReferenceSection = !this.showReferenceSection;
+                },
                 loadApiKey() {
                     const savedKey = localStorage.getItem('geminiApiKey');
                     if (savedKey) {
@@ -475,7 +582,224 @@
                     }
                     return text;
                 },
-                search() {
+                // FUNGSI SEARCH YANG TELAH DIOPTIMALKAN
+search() {
+  const userQuery = (this.inputQuery || '').trim().toLowerCase();
+  if (!userQuery) return;
+  if (!this.geminiApiKey) {
+    this.errorMessage = 'API Key Gemini belum diatur. Silakan atur terlebih dahulu melalui tombol di atas.';
+    this.showApiModal = true;
+    return;
+  }
+
+  this.isLoading = true;
+  this.searched = true;
+  this.searchResults = [];
+  this.selectedResults = [];
+  this.errorMessage = '';
+  this.elapsedTime = null;
+  this.lastQuery = userQuery;
+  this.showFullDescriptionIndex = -1;
+  this.geminiResponse = '';
+
+  const startTime = performance.now();
+
+  // ---------- konfigurasi ----------
+  const MIN_SCORE_TO_INCLUDE = 3;   // ambang minimal agar hasil dimasukkan
+  const MAX_RESULTS = 10;          // jumlah maksimal hasil ditampilkan
+  const MIN_FUZZY_LEN = 4;         // jangan fuzzy-match untuk token < ini
+
+  // ---------- util: tokenize ----------
+  const tokenize = text => {
+    return (text || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\d\s]+/gu, ' ') // hapus tanda baca (Unicode-aware)
+      .split(/\s+/)
+      .filter(Boolean);
+  };
+
+  // ---------- stopwords (kata tanya + filler umum) ----------
+  const stopwords = new Set([
+    'apa','apakah','siapa','mengapa','kenapa','bagaimana','kapan',
+    'dimana','dimanakah','ke','kemana','kemanakah','dari','darimana','berapa','berapakah',
+    'siapakah','adakah',
+    'yang','ini','itu','di','ke','dari','pada','untuk','dengan','atau','dan','adalah',
+    'sebagai','yaitu','oleh','agar','supaya','juga','saja','pun','lah','kah','nya','cara'
+  ]);
+
+  // ---------- simple Indonesian normalizer / stemmer heuristik ----------
+  const normalizeWord = w => {
+    if (!w) return '';
+
+    let word = w.replace(/[^a-z0-9\u00C0-\u024F]/gi, '');
+
+    // ulangan "kata-kata" -> "kata"
+    if (/^(.+)-\1$/.test(word)) {
+      word = word.replace(/-(.+)$/, '');
+    }
+
+    // suffix common
+    const suffixes = ['lah','kah','nya','pun','ku','mu','kan','i','an'];
+    for (const s of suffixes) {
+      if (word.endsWith(s) && word.length - s.length >= 3) {
+        word = word.slice(0, -s.length);
+        break;
+      }
+    }
+
+    // prefix stripping sederhana
+    const prefixes = [
+      { p: /^meny(.{3,})$/, repl: (m, g1) => 's' + g1 },
+      { p: /^meng(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^men(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^mem(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^me(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^ber(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^be(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^ter(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^per(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^pe(.{2,})$/, repl: (m, g1) => g1 },
+      { p: /^(di|ke|se)(.{2,})$/, repl: (m, g1, g2) => g2 }
+    ];
+
+    for (const rule of prefixes) {
+      if (rule.p.test(word)) {
+        word = word.replace(rule.p, rule.repl);
+        break;
+      }
+    }
+
+    if (word.length < 2) return w.toLowerCase();
+    return word.toLowerCase();
+  };
+
+  // ---------- levenshtein ----------
+  const levenshtein = (a, b) => {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const v0 = new Array(n + 1).fill(0);
+    const v1 = new Array(n + 1).fill(0);
+    for (let j = 0; j <= n; j++) v0[j] = j;
+    for (let i = 0; i < m; i++) {
+      v1[0] = i + 1;
+      for (let j = 0; j < n; j++) {
+        const cost = a[i] === b[j] ? 0 : 1;
+        v1[j + 1] = Math.min(v1[j] + 1, v0[j + 1] + 1, v0[j] + cost);
+      }
+      for (let j = 0; j <= n; j++) v0[j] = v1[j];
+    }
+    return v1[n];
+  };
+
+  // ---------- fuzzyMatch (lebih ketat) ----------
+  const fuzzyMatch = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+
+    // substring check cepat
+    if (a.includes(b) || b.includes(a)) return true;
+
+    // jangan fuzzy untuk token sangat pendek (buih)
+    if (Math.min(a.length, b.length) < MIN_FUZZY_LEN) return false;
+
+    const dist = levenshtein(a, b);
+    const len = Math.max(a.length, b.length);
+    const ratio = 1 - dist / len;
+
+    // Terima jika jarak kecil dan ratio tinggi (80%+)
+    return dist <= 1 && ratio >= 0.80;
+  };
+
+  // ---------- siapkan keywords dari query (buang stopwords) ----------
+  const rawTokens = tokenize(userQuery);
+  const rawKeywords = rawTokens.filter(w => w.length > 1 && !stopwords.has(w));
+  const tokensToUse = rawKeywords.length ? rawKeywords : rawTokens; // fallback jika semua stopword
+  const keywords = tokensToUse.map(k => ({ raw: k, stem: normalizeWord(k) }));
+
+  // ---------- proses pencarian; precompute token & stem per item (cache) ----------
+  const dataQnA = this.allQnA || [];
+  const scoredResults = [];
+  const matchedIds = new Set();
+
+  dataQnA.forEach((item, idx) => {
+    // precompute tokens/stems cache pada objek agar tidak dihitung ulang
+    if (!item._searchTokens) {
+      const fields = [
+        (item.pertanyaan || ''),
+        (item.kolom3 || ''),
+        (item.kolom4 || ''),
+        (item.kolom5 || '')
+      ].join(' ');
+      const tokens = tokenize(fields);
+      item._searchTokens = tokens;
+      item._searchStems = tokens.map(t => normalizeWord(t));
+      item._searchFullText = fields.toLowerCase();
+    }
+
+    let score = 0;
+    const tokens = item._searchTokens;
+    const stems = item._searchStems;
+    const fullText = item._searchFullText;
+
+    // Prioritas: full phrase match
+    if (fullText.includes(userQuery)) {
+      score += 20;
+    }
+
+    // per-keyword scoring
+    keywords.forEach(kw => {
+      let local = 0;
+
+      // exact token / exact stem
+      if (tokens.includes(kw.raw)) local += 6;
+      if (stems.includes(kw.stem)) local += 5;
+
+      // pertanyaan field lebih relevan (cek substring pada pertanyaan asli)
+      if (item.pertanyaan && item.pertanyaan.toLowerCase().includes(kw.raw)) local += 4;
+      if (item.pertanyaan && item.pertanyaan.toLowerCase().includes(kw.stem)) local += 3;
+
+      // kolom3 prioritas menengah
+      if (item.kolom3 && item.kolom3.toLowerCase().includes(kw.raw)) local += 2;
+      if (item.kolom3 && item.kolom3.toLowerCase().includes(kw.stem)) local += 1;
+
+      // fuzzy fallback: coba cocokkan ke semua token/stem
+      if (local === 0) {
+        for (const t of tokens) {
+          if (fuzzyMatch(kw.raw, t) || fuzzyMatch(kw.stem, normalizeWord(t))) {
+            local += 2;
+            break;
+          }
+        }
+      }
+
+      score += local;
+    });
+
+    // penalti untuk teks terlalu pendek
+    if ((fullText || '').length < 10) score = Math.max(0, score - 1);
+
+    // debug: (hilangkan/komentari jika tidak perlu)
+    // console.debug('id', item.id, 'score', score, 'question', item.pertanyaan);
+
+    // simpan hanya kalau >= ambang minimal
+    if (score >= MIN_SCORE_TO_INCLUDE && !matchedIds.has(item.id)) {
+      scoredResults.push({ ...item, score });
+      matchedIds.add(item.id);
+    }
+  });
+
+  // urutkan dan ambil top N
+  scoredResults.sort((a, b) => (b.score - a.score) || (a.id - b.id));
+  this.searchResults = scoredResults.slice(0, MAX_RESULTS);
+
+  const endTime = performance.now();
+  this.elapsedTime = ((endTime - startTime) / 1000).toFixed(2);
+  this.isLoading = false;
+},
+               // FUNGSI SEARCH YANG TELAH DIPERBAIKI
+                searchlunrFuse() {
                     const userQuery = this.inputQuery.trim();
                     if (!userQuery) return;
                     if (!this.geminiApiKey) {
@@ -497,6 +821,7 @@
                     const startTime = performance.now();
                     const dataQnA = this.allQnA;
 
+                    // Bagian Lunr.js: Menambahkan 'kolom5' ke dalam indeks pencarian
                     const lunrIdx = lunr(function() {
                         this.ref('id');
                         this.field('pertanyaan', { boost: 10 });
@@ -509,95 +834,147 @@
                     const lunrIds = new Set(lunrResults.map(r => r.ref));
                     const mappedLunrResults = lunrResults.map(r => {
                         const d = dataQnA.find(q => q.id == r.ref);
-                        return { ...d, score: r.score };
+                        return {
+                            ...d,
+                            score: r.score
+                        };
                     });
 
+                    // Bagian Fuse.js: Menambahkan 'kolom5' ke dalam kunci pencarian
                     const fuseOptions = {
-                        keys: ['pertanyaan', 'kolom3', 'kolom4'],
+                        keys: ['pertanyaan', 'kolom3', 'kolom4', 'kolom5'],
                         threshold: 0.3,
                         includeScore: true
                     };
                     const fuse = new Fuse(dataQnA, fuseOptions);
                     const fuseResults = fuse.search(userQuery).slice(0, 10);
 
+                    // Menggabungkan hasil pencarian dari Lunr dan Fuse
                     const finalResults = [...mappedLunrResults];
                     fuseResults.forEach(r => {
                         if (!lunrIds.has(r.item.id)) {
-                            finalResults.push({ ...r.item, score: r.score });
+                            finalResults.push({
+                                ...r.item,
+                                score: r.score
+                            });
                         }
                     });
+
+                    // Mengurutkan hasil dan mengambil 10 teratas
                     finalResults.sort((a, b) => b.score - a.score);
                     const topResults = finalResults.slice(0, 10);
 
                     if (topResults.length > 0) {
-                        this.searchResults = topResults.map(item => ({
-                            originalId: item.id,
-                            title: item.pertanyaan,
-                            url: item.kolom5 || '#',
-                            truncatedDescription: this.truncateText(item.kolom3 || 'Tidak ada deskripsi tersedia.', 50),
-                            fullDescription: item.kolom3 || 'Tidak ada deskripsi tersedia.'
-                        }));
+                        // Menggunakan hasil pencarian langsung tanpa memetakan ulang
+                        this.searchResults = topResults;
                     }
+
                     const endTime = performance.now();
                     this.elapsedTime = ((endTime - startTime) / 1000).toFixed(2);
                     this.isLoading = false;
                 },
-                async sendToGemini() {
-                    if (!this.geminiApiKey) {
-                        this.errorMessage = 'API Key Gemini belum diatur. Silakan atur terlebih dahulu melalui tombol di atas.';
-                        this.showApiModal = true;
-                        return;
-                    }
-                    if (!this.geminiQuestion) {
-                        alert('Silakan tuliskan pertanyaan Anda ke Gemini.');
-                        return;
-                    }
-
-                    const promptText = this.selectedResults.map(res =>
-                        `Judul: ${res.title}\nURL: ${res.url}\nDeskripsi: ${res.fullDescription}`
-                    ).join('\n\n---\n\n');
-
-                    const fullPrompt = `Halo Gemini, saya butuh bantuan untuk pertanyaan berikut berdasarkan data referensi yang saya berikan.
-\n\nPertanyaan saya:\n"${this.geminiQuestion}"
-\n\n---\n\nData Referensi:\n\n${promptText}
-\n\n---\n\nTolong berikan jawaban yang relevan dan ringkas berdasarkan data di atas.`;
-
-                    this.isLoading = true;
-                    this.geminiResponse = '';
-                    this.errorMessage = '';
-
-                    try {
-                        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${this.geminiApiKey}`;
-                        const requestBody = {
-                            "contents": [{ "parts": [{ "text": fullPrompt }] }]
-                        };
-                        const response = await fetch(geminiUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(requestBody)
-                        });
-
-                        if (!response.ok) {
-                            const errorData = await response.json();
-                            throw new Error(errorData.error.message || `HTTP error! Status: ${response.status}`);
+                tanyaGemini(){
+                    if(this.allQnA.length > 0){
+                        if(this.searchResults.length === 0){
+                            this.search();        
                         }
+                        
+                        if(this.searchResults.length > 0){
+                        setTimeout(() => {
+                        
+                        this.SelectAll();
+                        this.sendToGemini();
+                            }, 500);
+                        }
+                                
 
-                        const data = await response.json();
-                        this.geminiResponse = data.candidates[0].content.parts[0].text;
-                    } catch (error) {
-                        console.error("Gagal mengirim permintaan ke Gemini:", error);
-                        this.errorMessage = `Mohon maaf, terjadi kesalahan saat menghubungi Gemini. Pesan: ${error.message}`;
-                        this.geminiResponse = '';
-                    } finally {
-                        this.isLoading = false;
                     }
                 },
-                toggleSelectAll() {
+                async sendToGemini() {
+    if (!this.geminiApiKey) {
+        this.errorMessage = 'API Key Gemini belum diatur. Silakan atur terlebih dahulu melalui tombol di atas.';
+        this.showApiModal = true;
+        return;
+    }
+    if (!this.inputQuery) {
+        this.showCustomAlert('Silakan tuliskan pertanyaan Anda ke Gemini.');
+        return;
+    }
+
+    const promptText = this.selectedResults.map(res =>
+        `Judul: ${res.pertanyaan || 'N/A'}\nURL: ${res.kolom5 || 'N/A'}\nDeskripsi: ${res.kolom3 || ''} ${res.kolom4 || ''} ${res.kolom5 || ''}`
+    ).join('\n\n---\n\n');
+
+    const fullPrompt = `Halo Gemini, saya butuh bantuan untuk pertanyaan berikut berdasarkan data referensi yang saya berikan.
+        \n\nPertanyaan saya:\n"${this.inputQuery}"
+        \n\n---\n\nData Referensi:\n\n${promptText}
+        \n\n---\n\nTolong berikan jawaban yang relevan dan ringkas berdasarkan data di atas.`;
+
+    // hitung jumlah karakter (≈ token kasar)
+    this.promptLength = fullPrompt.length;
+
+    this.isLoading = true;
+    this.geminiResponse = '';
+    this.errorMessage = '';
+
+    try {
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${this.geminiApiKey}`;
+
+        const requestBody = {
+            "contents": [{
+                "parts": [{
+                    "text": fullPrompt
+                }]
+            }]
+        };
+        const response = await fetch(geminiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error.message || `HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        this.geminiResponse = data.candidates[0].content.parts[0].text;
+    } catch (error) {
+        console.error("Gagal mengirim permintaan ke Gemini:", error);
+        this.errorMessage = `Mohon maaf, terjadi kesalahan saat menghubungi Gemini. Pesan: ${error.message}`;
+        this.geminiResponse = '';
+    } finally {
+        this.isLoading = false;
+    }
+},
+toggleSelectAll() {
                     if (this.selectedResults.length === this.searchResults.length) {
                         this.selectedResults = [];
                     } else {
                         this.selectedResults = [...this.searchResults];
                     }
+                },
+                SelectAll() {
+                       this.selectedResults = this.searchResults.map(item => item);
+                },
+                showCustomAlert(message) {
+                    const modal = document.createElement('div');
+                    modal.classList.add('modal-overlay');
+                    modal.innerHTML = `
+                        <div class="modal-content">
+                            <h3 class="text-xl font-bold mb-4">Peringatan</h3>
+                            <p>${message}</p>
+                            <button class="mt-4 px-6 py-2 bg-blue-500 text-white rounded-lg">Tutup</button>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+
+                    modal.querySelector('button').addEventListener('click', () => {
+                        document.body.removeChild(modal);
+                    });
                 }
             }
         });
